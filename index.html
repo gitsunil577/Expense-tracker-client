@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kharcha — Daily Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d0d0d;
+    --surface:   #161616;
+    --card:      #1e1e1e;
+    --border:    #2a2a2a;
+    --accent:    #e8ff47;
+    --accent2:   #ff6b35;
+    --accent3:   #47e8c0;
+    --text:      #f0f0f0;
+    --muted:     #666;
+    --danger:    #ff4444;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .logo {
+    font-family: var(--font-head);
+    font-size: 2rem; font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .logo span { color: var(--accent); }
+  .header-sub {
+    font-size: 0.7rem; color: var(--muted);
+    letter-spacing: 0.15em; text-transform: uppercase;
+  }
+
+  /* ── Layout ── */
+  main {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    grid-template-rows: auto auto;
+    gap: 1.5rem;
+    padding: 1.5rem 2.5rem 3rem;
+    max-width: 1280px;
+  }
+
+  /* ── Add Expense Form ── */
+  .add-panel {
+    grid-row: 1 / 3;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 2rem;
+    height: fit-content;
+    position: sticky;
+    top: 1.5rem;
+  }
+  .panel-title {
+    font-family: var(--font-head);
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .field { margin-bottom: 1.1rem; }
+  label {
+    display: block;
+    font-size: 0.65rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    padding: 0.65rem 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  select option { background: var(--card); }
+  textarea { resize: vertical; min-height: 70px; }
+  .add-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none; border-radius: 2px;
+    font-family: var(--font-head);
+    font-size: 0.95rem; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 0.5rem;
+  }
+  .add-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(232,255,71,0.25);
+  }
+  .add-btn:active { transform: translateY(0); }
+  .msg { font-size: 0.75rem; margin-top: 0.75rem; text-align: center; }
+  .msg.success { color: var(--accent3); }
+  .msg.error   { color: var(--danger); }
+
+  /* ── Summary Cards ── */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.25rem 1.5rem;
+  }
+  .stat-label {
+    font-size: 0.6rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .stat-val {
+    font-family: var(--font-head);
+    font-size: 1.8rem; font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .stat-val.green { color: var(--accent3); }
+  .stat-val.red   { color: var(--accent2); }
+  .stat-val.yellow{ color: var(--accent); }
+  .stat-delta {
+    font-size: 0.7rem; color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  .delta-up   { color: var(--accent2); }
+  .delta-down { color: var(--accent3); }
+
+  /* ── Month Navigator ── */
+  .month-nav {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .month-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem; padding: 0.4rem 0.8rem;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .month-nav button:hover { border-color: var(--accent); }
+  .month-label {
+    font-family: var(--font-head);
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Comparison Section ── */
+  .comparison-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.5rem;
+  }
+  .comp-title {
+    font-family: var(--font-head);
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .comp-col-title {
+    font-size: 0.65rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .cat-row {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-name { color: var(--muted); }
+  .cat-amt  { font-weight: 500; }
+  .bar-wrap { position: relative; height: 4px; background: var(--border); border-radius: 2px; margin-top: 0.3rem; }
+  .bar { height: 4px; border-radius: 2px; background: var(--accent); transition: width 0.6s ease; }
+  .bar.prev { background: var(--accent2); }
+
+  /* ── Expense List ── */
+  .list-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.5rem;
+  }
+  .list-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .list-title {
+    font-family: var(--font-head);
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--accent3);
+  }
+  .expense-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .expense-item:last-child { border-bottom: none; }
+  .exp-title { font-size: 0.9rem; font-weight: 500; }
+  .exp-meta  { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+  .exp-cat   {
+    display: inline-block;
+    font-size: 0.6rem; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 0.15rem 0.5rem; border-radius: 2px;
+    margin-right: 0.4rem;
+  }
+  .exp-amount {
+    font-family: var(--font-head);
+    font-size: 1rem; font-weight: 700;
+    white-space: nowrap;
+  }
+  .del-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: 2px; color: var(--muted);
+    font-size: 0.8rem; padding: 0.3rem 0.5rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .del-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--muted); font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+  .empty-state .big { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  .loading { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.8rem; }
+
+  /* ── Config Banner ── */
+  .config-banner {
+    margin: 1rem 2.5rem 0;
+    background: #1a1500;
+    border: 1px solid #4a3900;
+    border-radius: 2px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.75rem;
+    color: #d4a017;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .config-banner input {
+    flex: 1; background: #0d0b00; border-color: #4a3900;
+    font-size: 0.75rem; padding: 0.4rem 0.6rem;
+    color: #d4a017;
+  }
+  .config-banner button {
+    background: #d4a017; color: #000;
+    border: none; border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem; font-weight: 500;
+    padding: 0.4rem 0.8rem; cursor: pointer;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 1rem; }
+    .add-panel { grid-row: auto; position: static; }
+    .summary-row { grid-template-columns: 1fr 1fr; }
+    .comp-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">khar<span>cha</span></div>
+    <div class="header-sub">Daily Expense Tracker · Auto-clears after 32 days</div>
+  </div>
+  <div style="font-size:0.65rem;color:var(--muted);text-align:right;line-height:1.8">
+    Data stored in <span style="color:var(--accent)">MongoDB Atlas</span><br>
+    TTL auto-deletion after <span style="color:var(--accent2)">~1 month</span>
+  </div>
+</header>
+
+<!-- API URL Config Banner -->
+<div class="config-banner" id="configBanner">
+  ⚙ Backend URL:
+  <input type="text" id="apiUrlInput" placeholder="http://localhost:3001" />
+  <button onclick="saveApiUrl()">Save</button>
+</div>
+
+<main>
+  <!-- ── Add Expense ── -->
+  <div class="add-panel">
+    <div class="panel-title">+ New Expense</div>
+
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="titleInput" placeholder="e.g. Lunch at Zomato" />
+    </div>
+    <div class="field">
+      <label>Amount (₹)</label>
+      <input type="number" id="amountInput" placeholder="0.00" min="0" step="0.01" />
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="categoryInput">
+        <option value="Food">🍽 Food</option>
+        <option value="Transport">🚗 Transport</option>
+        <option value="Shopping">🛍 Shopping</option>
+        <option value="Health">💊 Health</option>
+        <option value="Entertainment">🎬 Entertainment</option>
+        <option value="Utilities">💡 Utilities</option>
+        <option value="Education">📚 Education</option>
+        <option value="Other">📦 Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="dateInput" />
+    </div>
+    <div class="field">
+      <label>Note (optional)</label>
+      <textarea id="noteInput" placeholder="Any details..."></textarea>
+    </div>
+    <button class="add-btn" onclick="addExpense()">Add Expense</button>
+    <div class="msg" id="formMsg"></div>
+  </div>
+
+  <!-- ── Right Column ── -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+    <!-- Month Navigator + Summary -->
+    <div>
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">← Prev</button>
+        <span class="month-label" id="monthLabel">June 2026</span>
+        <button onclick="changeMonth(1)">Next →</button>
+      </div>
+      <div class="summary-row" id="summaryRow">
+        <div class="stat-card">
+          <div class="stat-label">This Month</div>
+          <div class="stat-val yellow" id="curTotal">₹—</div>
+          <div class="stat-delta" id="curCount">— expenses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Last Month</div>
+          <div class="stat-val" id="prevTotal">₹—</div>
+          <div class="stat-delta" id="prevCount">— expenses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Change</div>
+          <div class="stat-val" id="deltaVal">—</div>
+          <div class="stat-delta" id="deltaPct">vs last month</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="comparison-panel">
+      <div class="comp-title">Category Comparison</div>
+      <div class="comp-grid">
+        <div>
+          <div class="comp-col-title" id="curColTitle">This Month</div>
+          <div id="curCats"><div class="loading">Loading...</div></div>
+        </div>
+        <div>
+          <div class="comp-col-title" id="prevColTitle">Last Month</div>
+          <div id="prevCats"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expense List -->
+    <div class="list-panel">
+      <div class="list-header">
+        <div class="list-title">Transactions</div>
+        <div style="font-size:0.7rem;color:var(--muted)" id="listCount"></div>
+      </div>
+      <div id="expenseList"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let API = localStorage.getItem('kharcha_api') || 'http://localhost:3001';
+let viewYear  = new Date().getFullYear();
+let viewMonth = new Date().getMonth() + 1;
+
+document.getElementById('apiUrlInput').value = API;
+document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+function saveApiUrl() {
+  API = document.getElementById('apiUrlInput').value.trim().replace(/\/$/, '');
+  localStorage.setItem('kharcha_api', API);
+  refresh();
+}
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function fmtMoney(n) {
+  return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+function changeMonth(dir) {
+  viewMonth += dir;
+  if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+  if (viewMonth < 1)  { viewMonth = 12; viewYear--; }
+  refresh();
+}
+
+function updateMonthLabel() {
+  document.getElementById('monthLabel').textContent =
+    `${MONTHS[viewMonth-1]} ${viewYear}`;
+}
+
+// ─── Add Expense ──────────────────────────────────────────────────────────────
+async function addExpense() {
+  const title    = document.getElementById('titleInput').value.trim();
+  const amount   = parseFloat(document.getElementById('amountInput').value);
+  const category = document.getElementById('categoryInput').value;
+  const note     = document.getElementById('noteInput').value.trim();
+  const date     = document.getElementById('dateInput').value;
+  const msg      = document.getElementById('formMsg');
+
+  if (!title || isNaN(amount) || amount <= 0) {
+    msg.className = 'msg error'; msg.textContent = 'Title and valid amount required.';
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/expenses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, amount, category, note, date })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    msg.className = 'msg success'; msg.textContent = '✓ Expense added!';
+    document.getElementById('titleInput').value  = '';
+    document.getElementById('amountInput').value = '';
+    document.getElementById('noteInput').value   = '';
+    setTimeout(() => msg.textContent = '', 3000);
+    // If added in viewed month, refresh
+    const added = new Date(date);
+    if (added.getFullYear() === viewYear && added.getMonth() + 1 === viewMonth)
+      refresh();
+  } catch (e) {
+    msg.className = 'msg error';
+    msg.textContent = 'Error: ' + (e.message || 'Cannot reach backend');
+  }
+}
+
+// ─── Load Expenses ────────────────────────────────────────────────────────────
+async function loadExpenses() {
+  const el = document.getElementById('expenseList');
+  try {
+    const res = await fetch(`${API}/expenses?year=${viewYear}&month=${viewMonth}`);
+    const data = await res.json();
+    document.getElementById('listCount').textContent = `${data.length} items`;
+    if (!data.length) {
+      el.innerHTML = `<div class="empty-state"><div class="big">₹</div>No expenses this month</div>`;
+      return;
+    }
+    el.innerHTML = data.map(e => `
+      <div class="expense-item" id="exp-${e._id}">
+        <div>
+          <div class="exp-title">${e.title}</div>
+          <div class="exp-meta">
+            <span class="exp-cat">${e.category}</span>
+            ${new Date(e.date).toLocaleDateString('en-IN')}
+            ${e.note ? '· ' + e.note : ''}
+          </div>
+        </div>
+        <div class="exp-amount">${fmtMoney(e.amount)}</div>
+        <button class="del-btn" onclick="deleteExpense('${e._id}')">✕</button>
+      </div>
+    `).join('');
+  } catch {
+    el.innerHTML = `<div class="empty-state"><div class="big">⚠</div>Cannot reach backend.<br>Check the URL above.</div>`;
+  }
+}
+
+// ─── Delete ───────────────────────────────────────────────────────────────────
+async function deleteExpense(id) {
+  try {
+    await fetch(`${API}/expenses/${id}`, { method: 'DELETE' });
+    document.getElementById(`exp-${id}`)?.remove();
+    refresh();
+  } catch {}
+}
+
+// ─── Summary & Comparison ────────────────────────────────────────────────────
+async function loadSummary() {
+  try {
+    const res = await fetch(`${API}/summary?year=${viewYear}&month=${viewMonth}`);
+    const { current, previous } = await res.json();
+
+    // Totals
+    document.getElementById('curTotal').textContent  = fmtMoney(current.total);
+    document.getElementById('prevTotal').textContent = fmtMoney(previous.total);
+    document.getElementById('curCount').textContent  = `${current.count} expenses`;
+    document.getElementById('prevCount').textContent = `${previous.count} expenses`;
+
+    // Delta
+    const delta = current.total - previous.total;
+    const pct   = previous.total ? ((delta / previous.total) * 100).toFixed(1) : null;
+    const dEl   = document.getElementById('deltaVal');
+    const pEl   = document.getElementById('deltaPct');
+    dEl.textContent = (delta >= 0 ? '+' : '') + fmtMoney(delta);
+    dEl.className   = 'stat-val ' + (delta > 0 ? 'red' : delta < 0 ? 'green' : '');
+    pEl.textContent = pct ? `${pct > 0 ? '+' : ''}${pct}% vs last month` : 'No data last month';
+
+    // Column titles
+    document.getElementById('curColTitle').textContent =
+      `${MONTHS[viewMonth-1]} ${viewYear}`;
+    const pm = viewMonth === 1 ? 12 : viewMonth - 1;
+    const py = viewMonth === 1 ? viewYear - 1 : viewYear;
+    document.getElementById('prevColTitle').textContent = `${MONTHS[pm-1]} ${py}`;
+
+    // Category bars
+    const allCats = new Set([
+      ...Object.keys(current.byCategory),
+      ...Object.keys(previous.byCategory)
+    ]);
+    const maxVal = Math.max(
+      ...Object.values(current.byCategory),
+      ...Object.values(previous.byCategory), 1
+    );
+
+    const renderCats = (byCat, cls) => [...allCats].map(cat => {
+      const amt = byCat[cat] || 0;
+      const pct = ((amt / maxVal) * 100).toFixed(1);
+      return `
+        <div class="cat-row">
+          <span class="cat-name">${cat}</span>
+          <span class="cat-amt">${fmtMoney(amt)}</span>
+        </div>
+        <div class="bar-wrap"><div class="bar ${cls}" style="width:${pct}%"></div></div>
+      `;
+    }).join('') || '<div style="color:var(--muted);font-size:0.75rem;padding:1rem 0">No data</div>';
+
+    document.getElementById('curCats').innerHTML  = renderCats(current.byCategory, '');
+    document.getElementById('prevCats').innerHTML = renderCats(previous.byCategory, 'prev');
+
+  } catch {
+    ['curTotal','prevTotal','deltaVal'].forEach(id =>
+      document.getElementById(id).textContent = '—');
+  }
+}
+
+// ─── Refresh All ─────────────────────────────────────────────────────────────
+function refresh() {
+  updateMonthLabel();
+  loadExpenses();
+  loadSummary();
+}
+
+// ─── Enter key on form ────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'amountInput') addExpense();
+});
+
+refresh();
+</script>
+</body>
+</html>
